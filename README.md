@@ -1,0 +1,38 @@
+# Nexus Office IA
+
+Aplicación web en español para crear copias editables de Word y Excel a partir de instrucciones. No requiere instalar Office para redactar o generar los archivos.
+
+## Inicio
+
+1. Abre una tarjeta de ejemplo. El acta, la carta, la matriz probatoria y el control de cobros funcionan sin clave, con datos ficticios.
+2. Para usar instrucciones libres, selecciona **Conectar Gemini** y escribe una clave personal nueva de [Google AI Studio](https://aistudio.google.com/api-keys) solo en el campo de conexión. Si Google no habilita el modelo propuesto en tu proyecto, cambia su identificador por uno que admita generación de texto y JSON.
+3. Elige **Word** o **Excel**, adjunta hasta dos documentos si quieres y escribe tu instrucción. En Excel, usa los nombres exactos de los encabezados.
+4. Pulsa **Revisar envío**. Comprueba los datos y el modelo, y autoriza el envío solo si corresponde. Google puede cobrar la solicitud.
+5. Corrige el resultado, verifica cifras y fuentes y descarga una copia DOCX o XLSX. **Usar como base** permite una segunda tarea. Guarda tus descargas antes de cerrar la pestaña.
+
+## Ejemplos
+
+- Word — «Convierte estas notas en un acta. Separa asistentes, decisiones y responsables. Marca las fechas faltantes como pendientes».
+- Excel — «Agrupa por Cliente, suma Honorarios, ordena de mayor a menor, aplica COP, agrega un total y crea un gráfico».
+- Dos tablas — «Cruza los registros por Radicado, conserva todas las filas de la primera tabla y ordena por Estado».
+
+## Datos y seguridad
+
+Cada persona usa su propia clave en una pestaña de confianza. La web la mantiene en memoria hasta olvidarla, recargar o salir. La envía en una cabecera HTTPS a la API de Google, sin guardarla en el repositorio ni en el almacenamiento web. Usar una clave en el navegador implica confiar en el dispositivo, sus extensiones y el código servido. Restringe la clave a la API necesaria y vigila consumo y cuotas. Si se expone una clave, sustitúyela y revócala en Google.
+
+Los archivos se interpretan en el navegador. Al confirmar se envían directamente a Gemini la instrucción, el material mostrado y las reglas de formato. El texto de Word o TXT se incluye al adjuntarlo. En tablas se comparten inicialmente los encabezados y el recuento. El contenido de las filas requiere una selección adicional. No envíes secretos ni documentos de clientes o datos personales. Revisa las [condiciones de Google](https://ai.google.dev/gemini-api/terms). No hay historial de documentos en el servidor de la aplicación.
+
+El modelo propone texto o una lista limitada de operaciones. Los filtros, cruces, sumas, totales y gráficos se construyen en el navegador. No se evalúan comandos, fórmulas ni macros sugeridos por el modelo. La IA puede omitir o inventar datos. Verifica siempre el resultado.
+
+## Compatibilidad y límites
+
+- Entrada DOCX, XLSX, TXT o CSV. Hasta dos archivos de 12 MB cada uno. Límite de 52.000 caracteres de datos por solicitud, incluyendo la instrucción y su estructura.
+- Una hoja visible por libro con encabezados en la primera fila. Hasta 5.000 filas, 40 columnas y 85.000 celdas. Gráficos de hasta 80 filas.
+- El resultado es una copia reconstruida. En DOCX se usa el texto principal y las tablas. No se conserva toda la maquetación. En XLSX se usan los valores guardados. Las fórmulas sin valor guardado requieren recalcular y guardar antes de importar. La exportación incluye fórmulas de suma cuando se solicitan totales. Las demás operaciones producen valores.
+- Esta versión no modifica el archivo de origen ni controla aplicaciones de escritorio. Sin reconocimiento óptico ni lectura de PDF.
+
+## Publicación
+
+Sitio estático sin compilación. Publica el directorio que contiene `index.html` con sus módulos, estilos, icono y carpeta `vendor` en un alojamiento HTTPS como Cloudflare Pages. El servidor debe entregar los archivos `.mjs` como JavaScript. Configura el acceso privado en el proveedor si lo necesitas. No incluyas credenciales, documentos o copias de seguridad en el alojamiento ni en Git.
+
+El código utiliza fflate y las fuentes DM Sans. Sus licencias se incluyen en `vendor`.

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; font-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
+<title>Nexus Office IA</title><link rel="icon" href="nexus.svg"><link rel="stylesheet" href="style.css">
+<script src="vendor/fflate.js"></script><script type="module" src="app.mjs"></script></head>
+<body>
+<header><div class="inner"><div class="brand"><img src="nexus.svg" alt="">Nexus Office <em>IA</em></div>
+<nav><button id="help" class="plain"><i data-i="help"></i><span>Guía</span></button><button id="connect"><i data-i="key"></i><span id="conn">Conectar Gemini</span></button></nav></div></header>
+<main>
+<div class="intro"><h1>¿Qué quieres crear?</h1><p>Describe tu tarea o sube un archivo para trabajar sobre una copia.</p></div>
+<section class="composer" aria-label="Instrucciones">
+<div class="row"><div class="switch"><button data-kind="word" aria-pressed="true"><b class="doc word">W</b>Word</button><button data-kind="excel" aria-pressed="false"><b class="doc excel">X</b>Excel</button></div><button class="quiet" id="reset"><i data-i="new"></i>Nueva tarea</button></div>
+<textarea id="prompt" aria-label="Instrucción para Gemini" maxlength="6000" placeholder="Redacta un acta de reunión con los acuerdos, responsables y fechas que aparecen en mis notas…"></textarea>
+<div id="sources"></div><label id="include" hidden class="check"><input type="checkbox" id="rows">Incluir filas en el envío a Gemini. Para operar por columnas basta con los encabezados.</label>
+<div class="row bottom"><div class="left"><button id="upload" class="white"><i data-i="clip"></i>Adjuntar</button><input id="file" type="file" accept=".xlsx,.docx,.csv,.txt" hidden multiple><span class="muted">DOCX, XLSX, CSV o TXT</span></div>
+<button class="primary" id="review"><i data-i="eye"></i>Revisar envío</button></div>
+</section>
+<div class="privacy"><i data-i="shield"></i><span>Decides qué compartir antes de cada envío a Google.</span></div>
+<div id="notice" role="status" aria-live="polite" hidden></div>
+<section id="waiting" hidden><span class="spin"></span><strong>Gemini está preparando la propuesta…</strong><button id="cancel">Detener</button></section>
+<section id="templates"><div class="row"><h2>Prueba con un ejemplo</h2><span class="muted">Sin clave ni consumo de API</span></div><div id="demo"></div></section>
+<section id="output" hidden>
+<div class="row"><div><div class="eyebrow" id="origin"></div><h2>Revisa el resultado</h2></div><button id="download" class="primary"><i data-i="download"></i><span>Descargar</span></button></div>
+<label class="label">Título<input type="text" id="title" maxlength="100"></label>
+<div id="summary"></div>
+<textarea id="body" aria-label="Editar borrador de Word" maxlength="150000"></textarea><div id="table" hidden></div>
+<div class="row editing"><span class="muted" id="hint"></span><button class="white" id="reuse"><i data-i="new"></i>Usar como base</button></div>
+</section>
+<footer>Las descargas son copias nuevas. Comprueba los datos, las citas y los cálculos antes de compartirlos.</footer>
+</main>
+<dialog id="config"><div class="row"><h2>Conectar Gemini</h2><button class="close" aria-label="Cerrar">✕</button></div>
+<p>Usa una clave personal nueva de <a target="_blank" rel="noreferrer noopener" href="https://aistudio.google.com/api-keys">Google AI Studio</a>. Si compartiste una clave en un chat, revócala antes de continuar.</p>
+<label class="label">Clave de Gemini<input type="password" id="token" placeholder="Pega tu nueva clave aquí" autocomplete="off" spellcheck="false" maxlength="240"></label>
+<label class="label">Modelo de Google<input type="text" id="model" value="gemini-3.6-flash" list="models" autocomplete="off" spellcheck="false"></label>
+<datalist id="models"><option value="gemini-3.6-flash"><option value="gemini-3.1-flash-lite"><option value="gemini-flash-latest"></datalist>
+<p class="soft">La clave queda en la memoria de esta pestaña y viaja directamente a Google al confirmar una solicitud. No se guarda en el sitio ni en el código. Tus solicitudes pueden generar cobros.</p>
+<p role="alert" class="alert" id="keywarn"></p><div class="row"><button id="forget" class="quiet">Olvidar clave</button><button id="use" class="primary">Usar en esta sesión</button></div></dialog>
+<dialog id="confirm"><div class="row"><h2>Revisa lo que vas a enviar</h2><button class="close" aria-label="Cerrar">✕</button></div>
+<p id="to"></p><pre id="content"></pre>
+<details><summary>Instrucciones internas de formato</summary><pre id="system"></pre></details>
+<p class="warning">En el nivel gratuito de Gemini, Google puede usar las entradas y respuestas para mejorar sus productos. No envíes información personal, confidencial o de clientes. Anonimiza tus documentos antes de continuar.</p>
+<label class="check"><input type="checkbox" id="consent">Revisé el contenido y autorizo enviarlo a Google. Puede generar cobros de API.</label>
+<div class="row"><button class="quiet close">Volver a editar</button><button id="send" class="primary" disabled>Enviar a Gemini</button></div></dialog>
+<dialog id="guide"><div class="row"><h2>Cómo usar Nexus Office IA</h2><button class="close" aria-label="Cerrar">✕</button></div>
+<p><b>Para practicar</b> abre una de las cuatro tarjetas. Se generará un ejemplo con datos ficticios sin contactar a Google. Edita el resultado y descárgalo.</p>
+<p><b>Para dar una orden</b> pulsa Conectar Gemini, ingresa una clave nueva y elige Word o Excel. Escribe tu instrucción y pulsa Revisar envío. Solo se llama a la API cuando confirmas. La primera solicitud comprueba si la clave funciona.</p>
+<p><b>Word</b> genera un DOCX nuevo con texto, secciones y tablas. Al importar se leen párrafos y tablas del cuerpo. Se omiten imágenes, comentarios, encabezados, pies y diseño original. Usa ## para secciones, **texto** para negrita y | para separar celdas de una tabla.</p>
+<p><b>Excel</b> permite ordenar, filtrar, agrupar, crear columnas, quitar duplicados, cruzar dos tablas por identificador y añadir totales y gráficos. Usa los nombres exactos de los encabezados. Por ejemplo, «Agrupa por Cliente, suma Honorarios, aplica COP y crea un gráfico».</p>
+<p>Se lee una hoja visible por archivo, con la primera fila como encabezado. Trabaja con valores guardados, sin copiar macros, gráficos ni fórmulas del original. Exporta una tabla nueva. Los totales llevan fórmulas y las columnas calculadas se entregan como valores. Los importes con punto de miles y coma decimal se interpretan en formato colombiano.</p>
+<p><b>Límites</b> de dos archivos de 12 MB cada uno, 5.000 filas, 40 columnas, 85.000 celdas y 52.000 caracteres por solicitud. Una respuesta muy larga puede requerir dividir el trabajo.</p>
+<p><b>Privacidad</b> Los archivos se leen en tu navegador. No hay historial del sitio. Para retirar la clave usa Olvidar clave o cierra la pestaña. La información que autorices enviar queda sujeta a las <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noreferrer noopener">condiciones de Google</a>.</p></dialog>
+</body></html>
