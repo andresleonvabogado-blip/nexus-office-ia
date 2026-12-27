@@ -1,8 +1,8 @@
-import {detectTask,executeTask} from './tasks.mjs?v=12';
+import {detectTask,executeTask} from './tasks.mjs?v=121';
 import {citation,prepareAPA,divideBody,addReference} from './apa.mjs?v=12';
 import {quickReview,isReview} from './review.mjs?v=12';
 import {readFile,excelBytes,wordBytes} from './files.mjs?v=12';
-import {discover,autoModels,resilientGenerate,requestBody,applyPlan,validateOutput} from './engine.mjs?v=12';
+import {discover,autoModels,resilientGenerate,requestBody,applyPlan,validateOutput} from './engine.mjs?v=121';
 const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
 const icon={help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01',key:'M14 13a6 6 0 1 0-3-3L2 19v3h4l2-2v-3h3l3-4M17 7h.01',new:'M4 12h16M12 4v16',clip:'M21 11 12 20a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 1 1-3-3l8-8',eye:'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',shield:'m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6',download:'M12 3v12M7 11l5 5 5-5M4 16v5h16v-5'};
 all('[data-i]').forEach(e=>e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon[e.dataset.i]}"/></svg>`);
@@ -29,7 +29,7 @@ function choices(){
 function modelInfo(){
  const m=$('model').value;
  $('customBox').hidden=m!=='custom';
- $('modelStatus').textContent=m==='auto'?(key&&selection==='auto'?'En uso · '+models[0]+'. ':'')+'Al conectar, Google recibe la clave para consultar los modelos, sin archivos. Se prioriza Flash-Lite estable. La cuota se verifica al generar.':'Modo manual. Se comprobará el modelo al enviar la primera solicitud. Puede tener una tarifa diferente.'
+ $('modelStatus').textContent=m==='auto'?(key&&selection==='auto'?'En uso · '+models[0]+'. ':'')+'Al conectar, Google recibe la clave para consultar los modelos, sin archivos. Se prioriza Flash-Lite estable. Si el catálogo responde 503 se vuelve a consultar una vez. La cuota se verifica al generar.':'Modo manual. Se comprobará el modelo al enviar la primera solicitud. Puede tener una tarifa diferente.'
 }
 $('model').onchange=modelInfo;
 function forget(){
@@ -85,7 +85,7 @@ function list(){
    const sel=create('select');sel.setAttribute('aria-label','Selecciona la hoja de '+s.name);
    s.options.forEach((x,j)=>sel.add(new Option(x.label,j,j===s.index,j===s.index)));sel.onchange=()=>{s.index=Number(sel.value);list()};div.append(sel)
   }
-  div.append(create('span',d.cols?d.rows.length+' filas · '+d.cols.length+' columnas':d.text.length+' caracteres'));
+  div.append(create('span',d.cols?d.rows.length+(d.rows.length===1?' fila · ':' filas · ')+d.cols.length+' columnas':d.text.length+' caracteres'));
   const del=create('button','Quitar');del.onclick=()=>{sources.splice(i,1);list()};div.append(del);
   if(d.cols)div.append(create('small',d.cols.join('  ·  ').slice(0,460)));
   if(d.note)div.append(create('small',d.note));$('sources').append(div)
@@ -138,7 +138,7 @@ function show(d,mode,origin){
  $('download').querySelector('span').textContent=mode==='word'?'Descargar Word':'Descargar Excel';
  $('hint').textContent=mode==='word'?'Edita el texto antes de descargar. Usa ## para títulos.':'Haz clic en una celda para editar su valor.';
  if(mode==='excel'){
-  $('summary').textContent=[d.rows.length+' filas',...d.notes,...(d.chart.length?['Gráfico incluido en la descarga']:[])].join(' · ');
+  $('summary').textContent=[d.rows.length+(d.rows.length===1?' fila':' filas'),...d.notes,...(d.chart.length?['Gráfico incluido en la descarga']:[])].join(' · ');
   drawTable(d)
  }
  message();$('output').scrollIntoView({behavior:'smooth',block:'start'})
@@ -170,7 +170,7 @@ function academicIntent(){
  const t=$('prompt').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/^(?:por favor[ ,]*)?/,'').replace(/[!?., ]+$/,'');
  if(chosen().some(s=>s.cols)||sources.length>1)return '';
  if(/^(?:(?:ayudame|ayudeme|ayuda) (?:con |a )?)?(?:hacer |agregar |insertar |preparar |crear )?(?:las? |una? |mis )?(?:citas?|referencias?)(?: y (?:las )?referencias)?(?: (?:bibliograficas|en apa|apa)(?: 7)?)?$/.test(t))return 'cite';
- if(/^(?:(?:pon|poner|ponlo|ponga|dejalo|deja|deje|dejelo|dejar|aplica|aplicar|pasa|pasar|pasalo|ajusta|ajustar|formatea|dale|darle|dar|convierte|convertir|organiza|organizar|coloca|colocar|adapta|adaptar)(?: (?:este|mi|el|todo el) (?:documento|trabajo|archivo|texto|articulo|word))? )?(?:(?:a|en|con|segun|bajo) )?(?:las? )?(?:formato |estilo |normas? )?apa(?: ?7(?:ma|a)?(?: edicion)?)?(?: (?:a |al |de )?(?:este |mi |el )?(?:documento|trabajo|archivo|texto|articulo|word))?$/.test(t))return 'apa';
+ if(/^(?:(?:pon|poner|ponlo|ponga|dejalo|deja|deje|dejelo|dejar|aplica|aplicar|pasa|pasar|pasalo|ajusta|ajustar|formatea|dale|darle|dar|convierte|convertir|organiza|organizar|coloca|colocar|adapta|adaptar)(?: (?:este|mi|el|todo el) (?:documento|trabajo|archivo|texto|articulo|word))? )?(?:(?:a|en|con|segun|bajo) )?(?:las? )?(?:formato |estilo |normas? )?apa(?:(?: ?7(?:ma|a)?| septima)(?: edicion)?)?(?: (?:a |al |de )?(?:este |mi |el )?(?:documento|trabajo|archivo|texto|articulo|word))?$/.test(t))return 'apa';
  return ''
 }
 const wantsProof=()=>isReview($('prompt').value)&&!chosen().some(s=>s.cols);
@@ -267,7 +267,7 @@ function report(d,source,label){
   row.append(create('b',pos),create('p','Original\n'+original),create('p','Sugerencia\n'+suggestion),create('small',reason));
   $('ideas').append(row);notes.push([pos,'Original — '+original,'Sugerencia — '+suggestion,reason].join('\n'))
  }
- const intro=label+' · '+d.items.length+' sugerencias. '+(label.startsWith('Revisión básica')?'Solo detecta algunos errores frecuentes y repeticiones. Gemini permite una revisión más amplia. ':'')+(d.omitted?'Se descartaron propuestas que no se pudieron validar. ':'')+'Revisa cada cambio en contexto. No se modificó el texto.';
+ const intro=label+' · '+d.items.length+(d.items.length===1?' sugerencia. ':' sugerencias. ')+(label.startsWith('Revisión básica')?'Solo detecta algunos errores frecuentes y repeticiones. Gemini permite una revisión más amplia. ':'')+(d.omitted?'Se descartaron propuestas que no se pudieron validar. ':'')+'Revisa cada cambio en contexto. No se modificó el texto.';
  reportText=intro+'\n\n'+notes.join('\n\n');$('reportIntro').textContent=intro;
  $('exportReview').disabled=!notes.length;$('report').hidden=false;$('report').scrollIntoView({block:'start'})
 }

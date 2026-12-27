@@ -50,7 +50,7 @@ export function applyPlan(plan,sources){
      if(seen.has(k)){removed.push({position:pos+1,first:seen.get(k),data:[...r]});return false}
      seen.set(k,pos+1);return true
     });
-    notes.push((n-rows.length)+' duplicados excluidos'+(i<0?' por fila completa':' por '+a)+' · Se conserva la primera aparición');break
+    notes.push((n-rows.length===1?'1 duplicado excluido':(n-rows.length)+' duplicados excluidos')+(i<0?' por fila completa':' por '+a)+' · Se conserva la primera aparición');break
    }
    case 'sort':{let i=get(a),dir=norm(value)==='desc'?-1:1;const cmp=new Intl.Collator('es',{numeric:true,sensitivity:'base'});
     let numeric=rows.every(r=>{if(!txt(r[i]))return true;try{num(r[i]);return true}catch{return false}});
@@ -141,6 +141,14 @@ export async function discover(key,signal){
   let res;
   try{res=await fetch(url.href,{method:'GET',headers:{'x-goog-api-key':key},signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})}
   catch{throw Error('No se pudo consultar el catálogo de Google. Revisa la conexión e inténtalo otra vez o elige un modelo manualmente.')}
+  if(res.status===503){
+   const backoff=apiError(res);
+   if(backoff.after<=5000){
+    await delay(Math.max(backoff.after,1400+Math.floor(Math.random()*500)),signal);
+    try{res=await fetch(url.href,{method:'GET',headers:{'x-goog-api-key':key},signal,redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})}
+    catch{throw backoff}
+   }
+  }
   if(!res.ok)throw apiError(res);
   const data=await res.json();
   if(Array.isArray(data.models))models.push(...data.models);

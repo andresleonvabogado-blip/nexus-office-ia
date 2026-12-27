@@ -1,8 +1,8 @@
 // Solo se aplican instrucciones completas reconocidas. Los demás pedidos pasan a revisión.
-import {applyPlan} from './engine.mjs?v=12';
+import {applyPlan} from './engine.mjs?v=121';
 const plain=x=>String(x??'').trim().toLocaleLowerCase('es-CO').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
-const clean=x=>plain(x).replace(/^[¿¡\s]+|[¡!.¿?\s]+$/g,'').replace(/^(?:por favor[, ]+|(?:quiero|necesito) que (?:me )?|(?:puedes|podrias) |me )+/,'').replace(/[, ]+por favor$/,'').replace(/[.!?]+$/,'');
-const remove=/^(?:quitar|quita|quites|quitame|eliminar|elimina|elimines|eliminame|borrar|borra|borres|borrame|suprime|suprimir|saca|remueve|remover)\s+(?:todas? (?:las? )?|todos? (?:los? )?|las? |los? )?/;
+const clean=x=>plain(x).replace(/^[¿¡\s]+|[¡!.¿?\s]+$/g,'').replace(/^(?:por favor[, ]+|(?:quiero|necesito) que (?:me )?|(?:puedes|puede|podrias|podria) |me )+/,'').replace(/[, ]+por favor$/,'').replace(/[.!?]+$/,'');
+const remove=/^(?:quitar|quita|quite|quites|quitame|quiteme|eliminar|elimina|elimine|elimines|eliminame|elimineme|borrar|borra|borre|borres|borrame|borreme|suprime|suprimir|saca|remueve|remover)\s+(?:todas? (?:las? )?|todos? (?:los? )?|las? |los? )?/;
 const duplicate=/^(?:(?:filas?|registros?|datos?|renglones?|lineas?) (?:(?:que (?:estan|esten|sean) )|(?:que se repiten)|(?:que se repitan))?)?(?:(?:repetid|duplicad)[ao]s?)(?: (?:de|del|en) (?:la |el )?(?:documento|excel|hoja|tabla|archivo))?(?: (?:por|segun|usando|en base a|de acuerdo con|con base en) (.+))?$/;
 function uniqueColumn(cols,name){
  const n=name.replace(/^(?:(?:la |el )?(?:columna|campo) )?/,'').replace(/^["'«“]|["'»”]$/g,'');
@@ -19,7 +19,7 @@ function command(s,cols){
  }
  if(/^(?:limpia(?:r)? |recorta(?:r)? |quita(?:r)? |elimina(?:r)? )?(?:los )?espacios (?:sobrantes|extra|extras|externos|al inicio y al final)$/.test(s))return {op:'trim'};
  if(/^filas? (?:en blanco|vacias?)$/.test(bare))return {op:'nonempty'};
- const sort=s.match(/^(?:ordena(?:r)?|ordename|ordenes|organiza(?:r)?|clasifica(?:r)?)(?: (?:las filas|los datos|la tabla))?(?: (de mayor a menor|de menor a mayor|de a a z|de z a a|ascendente|descendente))? (?:por|segun) (.+?)(?: (?:en (?:orden )?)?(de mayor a menor|de menor a mayor|de a a z|de z a a|ascendente|descendente))?$/);
+ const sort=s.match(/^(?:ordena(?:r)?|ordename|ordenes|ordene|organice|organiza(?:r)?|clasifica(?:r)?)(?: (?:las filas|los datos|la tabla))?(?: (de mayor a menor|de menor a mayor|de a a z|de z a a|ascendente|descendente))? (?:por|segun) (.+?)(?: (?:en (?:orden )?)?(de mayor a menor|de menor a mayor|de a a z|de z a a|ascendente|descendente))?$/);
  if(sort){
   const a=uniqueColumn(cols,sort[2]);
   if(!a||sort[1]&&sort[3])return null;
@@ -72,7 +72,7 @@ function cleanDocument(task,text){
   seen.add(key);return true
  });
  if(task.type==='table'&&!tables)throw Error('No se encontró una tabla en el texto. Para limpiar el cuerpo, escribe «Quita párrafos repetidos».');
- return {title:'Documento revisado',body:lines.join('\n').replace(/\n{3,}/g,'\n\n'),notes:[deleted+' duplicados excluidos · '+(task.type==='table'?tables+' tablas revisadas':'Párrafos revisados')+' · Se conserva la primera aparición']}
+ return {title:'Documento revisado',body:lines.join('\n').replace(/\n{3,}/g,'\n\n'),notes:[deleted+(deleted===1?' duplicado excluido · ':' duplicados excluidos · ')+(task.type==='table'?tables+(tables===1?' tabla revisada':' tablas revisadas'):'Párrafos revisados')+' · Se conserva la primera aparición']}
 }
 export function executeTask(task,sources){
  if(!task)throw Error('Escribe una instrucción completa.');
