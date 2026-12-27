@@ -1,3 +1,4 @@
+import {divideBody} from './apa.mjs?v=12';
 // Lectura acotada y generación de copias nuevas. Ningún objeto, enlace, macro o fórmula de entrada se propaga.
 const SS='http://schemas.openxmlformats.org/spreadsheetml/2006/main', MS='http://schemas.openxmlformats.org/officeDocument/2006/relationships', PK='http://schemas.openxmlformats.org/package/2006/relationships', W='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
 const check=(x,m)=>{if(!x)throw Error(m)};
@@ -90,11 +91,12 @@ export function readFile(bytes,ext){
    if(row.length){rows.push(Array.from({length:row.length},(_,i)=>row[i]??'').filter((_,i)=>!hidden.has(i)))}
    check(rows.length<=5001,'Selecciona hasta 5.000 filas.')
   }
-  if(rows.length)list.push(table(rows,sheet.getAttribute('name'),[formulas?`${formulas} fórmulas. Solo se importan valores guardados. Si faltan resultados, recalcula y guarda el original.`:'',errors?errors+' celdas con error.':''].join(' ').trim()))
+  if(rows.length)list.push(table(rows,sheet.getAttribute('name'),[formulas?`${formulas} ${formulas===1?'fórmula':'fórmulas'}. Solo se importan valores guardados. Si faltan resultados, recalcula y guarda el original.`:'',errors?errors+' celdas con error.':''].join(' ').trim()))
  }
  check(list.length>0,'No hay una tabla visible. Revisa que la primera fila tenga encabezados.');return list
 }
-export function wordBytes(title,body){
+export function wordBytes(title,body,apa=null){
+ if(apa)return academicDoc(title,body,apa);
  const files={};
  const run=(s,strong=false,color='26354D',size=23)=>`<w:r><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/>${strong?'<w:b/>':''}<w:color w:val="${color}"/><w:sz w:val="${size}"/><w:lang w:val="es-CO"/></w:rPr><w:t xml:space="preserve">${esc(s)}</w:t></w:r>`;
  const paragraph=(s,kind='')=>`<w:p><w:pPr>${kind?'<w:pStyle w:val="'+kind+'"/><w:keepNext/>':''}<w:spacing w:after="140" w:before="${kind?180:0}" w:line="296"/></w:pPr>${s.split('**').map((p,i)=>run(p,!!kind||i%2,kind==='Heading1'?'1257A5':'1A304B',kind==='Title'?40:kind?29:23)).join('')}</w:p>`;
@@ -160,4 +162,56 @@ export function excelBytes(title,d){
   types.push(['xl/charts/chart1.xml','drawingml.chart'],['xl/drawings/drawing1.xml','drawing'])
  }
  f['[Content_Types].xml']=ct(types);return compress(f)
+}
+
+// Perfil estudiantil APA 7 en tamaño carta. Medidas en veinteavos de punto.
+function academicDoc(title,body,opts){
+ const font='<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
+ const run=(text,bold=false,italic=false)=>`<w:r><w:rPr>${font}${bold?'<w:b/>':''}${italic?'<w:i/>':''}<w:sz w:val="24"/><w:lang w:val="es-CO"/></w:rPr><w:t xml:space="preserve">${esc(text)}</w:t></w:r>`;
+ const p=(s,k='text',page=false)=>{
+  const head=['title','h1','h2','h3'].includes(k),center=['title','h1','center'].includes(k);
+  const ind=k==='ref'?'<w:ind w:left="720" w:hanging="720"/>':k==='text'?'<w:ind w:firstLine="720"/>':k==='quote'?'<w:ind w:left="720"/>':'';
+  const content=s.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*)/).map((t,i)=>i%2?run(t.slice(t.startsWith('**')?2:1,t.startsWith('**')?-2:-1),head||t.startsWith('**'),k==='h3'||!t.startsWith('**')):run(t,head,k==='h3')).join('');
+  return `<w:p><w:pPr>${head?'<w:keepNext/>':''}${page?'<w:pageBreakBefore/>':''}<w:spacing w:before="0" w:after="0" w:line="480" w:lineRule="auto"/>${ind}<w:jc w:val="${center?'center':'left'}"/></w:pPr>${content}</w:p>`
+ };
+ const files={},blocks=[];
+ if(opts.cover){
+  for(let i=0;i<3;i++)blocks.push(p('','center'));
+  blocks.push(p(title,'title'),p('','center'));
+  for(const line of opts.cover)blocks.push(p(line,'center'))
+ }
+ blocks.push(p(title,'title',!!opts.cover));
+ const {main,refs}=divideBody(body),lines=main.split('\n');
+ for(let i=0;i<lines.length;i++){
+  let s=lines[i].trim();if(!s)continue;
+  if(/^\|.*\|$/.test(s)){
+   const rows=[];
+   while(i<lines.length&&/^\|.*\|$/.test(lines[i].trim())){
+    const cells=lines[i++].trim().slice(1,-1).split('|').map(t=>t.trim());
+    if(!cells.every(c=>/^:?-{2,}:?$/.test(c)))rows.push(cells)
+   }
+   i--;if(!rows.length)continue;
+   const count=Math.max(...rows.map(r=>r.length));check(count<=40,'La tabla supera las 40 columnas.');
+   const width=Math.floor(9360/count);
+   const rule='<w:top w:val="single" w:sz="6"/><w:bottom w:val="single" w:sz="6"/>';
+   const grid=`<w:tblGrid>${('<w:gridCol w:w="'+width+'"/>').repeat(count)}</w:tblGrid>`;
+   blocks.push('<w:tbl><w:tblPr><w:tblW w:w="9360" w:type="dxa"/><w:tblBorders>'+rule+'</w:tblBorders></w:tblPr>'+grid+rows.map((r,j)=>'<w:tr>'+(j?'':'<w:trPr><w:tblHeader/></w:trPr>')+Array.from({length:count},(_,c)=>`<w:tc><w:tcPr><w:tcW w:w="${width}" w:type="dxa"/>${j?'':'<w:tcBorders><w:bottom w:val="single" w:sz="4"/></w:tcBorders>'}</w:tcPr>${p(r[c]||'',j?'cell':'center')}</w:tc>`).join('')+'</w:tr>').join('')+'</w:tbl>');
+   continue
+  }
+  const h=s.match(/^(#{1,4})\s+(.+)$/);
+  if(h)blocks.push(p(h[2],h[1].length<=2?'h1':h[1].length===3?'h2':'h3'));
+  else if(s.startsWith('> '))blocks.push(p(s.slice(2),'quote'));
+  else blocks.push(p(s))
+ }
+ if(refs.length){
+  blocks.push(p('Referencias','title',true));
+  for(const r of refs.sort((a,b)=>a.localeCompare(b,'es',{sensitivity:'base',ignorePunctuation:true})))blocks.push(p(r,'ref'))
+ }
+ files['word/document.xml']=xml(`<w:document xmlns:w="${W}" xmlns:r="${MS}"><w:body>${blocks.join('')}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:bottom="1440" w:left="1440" w:right="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+ files['word/styles.xml']=xml(`<w:styles xmlns:w="${W}"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:pPr><w:spacing w:after="0" w:line="480" w:lineRule="auto"/></w:pPr><w:rPr>${font}<w:sz w:val="24"/></w:rPr></w:style></w:styles>`);
+ files['word/header1.xml']=xml(`<w:hdr xmlns:w="${W}"><w:p><w:pPr><w:jc w:val="right"/></w:pPr><w:fldSimple w:instr="PAGE">${run('1')}</w:fldSimple></w:p></w:hdr>`);
+ files['_rels/.rels']=rel([['officeDocument','word/document.xml']]);
+ files['word/_rels/document.xml.rels']=rel([['styles','styles.xml'],['header','header1.xml']]);
+ files['[Content_Types].xml']=ct([['word/document.xml','wordprocessingml.document.main'],['word/styles.xml','wordprocessingml.styles'],['word/header1.xml','wordprocessingml.header']]);
+ return compress(files)
 }

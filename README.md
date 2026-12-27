@@ -2,6 +2,13 @@
 
 Aplicación web en español para crear copias editables de Word y Excel a partir de instrucciones. No requiere instalar Office para redactar o generar los archivos.
 
+## Novedades de la versión 1.2
+
+- **Excel sin clave.** Adjunta una sola tabla XLSX o CSV. Prueba «Quita filas repetidas», «Elimina duplicados por Cédula y ordena por Nombre», «Ordena por Valor de mayor a menor» o «Suma Valor en COP». Pulsa **Aplicar sin IA**. Se conservan las primeras apariciones en el orden procesado. Se ignoran mayúsculas y espacios exteriores, manteniendo los registros sin identificador al deduplicar por columna. Puedes revisar hasta 150 exclusiones antes de descargar. Para encadenar tareas elige **Usar como base**. Una fila de totales importada desde otro Excel se trata como un registro.
+- **Word para investigación.** Adjunta el DOCX o TXT y pide «Deje en normas APA». También puedes abrir **APA 7 y citas** sin documento. Admite formato estudiantil, portada opcional, numeración, interlineado doble y referencias con sangría francesa. Usa **Insertar cita** en el editor para registrar artículos, libros o páginas web. Se usa la información que ingresas. Comprueba los metadatos, la página y el DOI en la fuente. Esta ayuda no certifica el cumplimiento de APA ni valida documentos jurídicos. Revisa manualmente el título, el texto extraído, la atribución y el formato de tablas.
+- **Revisión sin cambios.** Elige **Ortografía** con un DOCX o TXT, o **Revisar sin modificar** en el editor. La revisión básica utiliza reglas limitadas de español. La revisión ampliada requiere confirmar el envío a Gemini. Las propuestas se muestran aparte y se pueden exportar en TXT. No se aplican al documento.
+- **Gemini en Automático.** Al conectar se consulta el catálogo de modelos de Google con la clave, sin adjuntos. Se prioriza Flash-Lite estable y después Flash. El catálogo no garantiza acceso a la generación, disponibilidad ni cuota. Si la consulta falla, prueba la selección manual. Antes de enviar puedes desactivar los reintentos. En caso de error 503 se permiten dos reintentos espaciados como máximo. En Automático, el último puede usar otro modelo indicado en la revisión. No hay reintentos ante claves inválidas, falta de permisos o error 429.
+
 ## Inicio
 
 1. Abre una tarjeta de ejemplo. El acta, la carta, la matriz probatoria y el control de cobros funcionan sin clave, con datos ficticios.

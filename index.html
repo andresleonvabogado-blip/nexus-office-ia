@@ -4,49 +4,97 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; font-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<title>Nexus Office IA</title><link rel="icon" href="nexus.svg"><link rel="stylesheet" href="style.css">
-<script src="vendor/fflate.js"></script><script type="module" src="app.mjs"></script></head>
+<title>Nexus Office IA</title><link rel="icon" href="nexus.svg"><link rel="stylesheet" href="style.css?v=12">
+<script src="vendor/fflate.js"></script><script type="module" src="app.mjs?v=12"></script></head>
 <body>
 <header><div class="inner"><div class="brand"><img src="nexus.svg" alt="">Nexus Office <em>IA</em></div>
 <nav><button id="help" class="plain"><i data-i="help"></i><span>Guía</span></button><button id="connect"><i data-i="key"></i><span id="conn">Conectar Gemini</span></button></nav></div></header>
 <main>
-<div class="intro"><h1>¿Qué quieres crear?</h1><p>Describe tu tarea o sube un archivo para trabajar sobre una copia.</p></div>
+<div class="intro"><h1>¿Qué quieres crear?</h1><p>Adjunta tu archivo y escribe lo que quieres cambiar. Trabajaremos sobre una copia.</p></div>
 <section class="composer" aria-label="Instrucciones">
 <div class="row"><div class="switch"><button data-kind="word" aria-pressed="true"><b class="doc word">W</b>Word</button><button data-kind="excel" aria-pressed="false"><b class="doc excel">X</b>Excel</button></div><button class="quiet" id="reset"><i data-i="new"></i>Nueva tarea</button></div>
 <textarea id="prompt" aria-label="Instrucción para Gemini" maxlength="6000" placeholder="Redacta un acta de reunión con los acuerdos, responsables y fechas que aparecen en mis notas…"></textarea>
-<div id="sources"></div><label id="include" hidden class="check"><input type="checkbox" id="rows">Incluir filas en el envío a Gemini. Para operar por columnas basta con los encabezados.</label>
-<div class="row bottom"><div class="left"><button id="upload" class="white"><i data-i="clip"></i>Adjuntar</button><input id="file" type="file" accept=".xlsx,.docx,.csv,.txt" hidden multiple><span class="muted">DOCX, XLSX, CSV o TXT</span></div>
-<button class="primary" id="review"><i data-i="eye"></i>Revisar envío</button></div>
+<div id="sources"></div>
+<div id="quick" hidden>
+<div class="shortcuts"><b>Sin IA</b><button id="duplicates">Quitar filas repetidas</button><button id="trimSpace">Limpiar espacios</button><button id="sorted">Ordenar</button><button id="paragraphs">Quitar párrafos repetidos</button></div>
+<label id="scope">Comparar <select id="match"><option value="">Fila completa</option></select></label>
+<small id="localHint"></small>
+</div><label id="include" hidden class="check"><input type="checkbox" id="rows">Compartir también las filas con Gemini. Para operaciones por columna bastan los encabezados.</label>
+<div class="row bottom"><div class="left"><button id="upload" class="white"><i data-i="clip"></i>Adjuntar</button><input id="file" type="file" accept=".xlsx,.docx,.csv,.txt" hidden multiple><button id="research" class="white"><span aria-hidden="true">“</span>APA 7 y citas</button><button id="proof" class="white">Ortografía</button></div>
+<button class="primary" id="review"><i data-i="eye"></i><span id="doLabel">Revisar envío</span></button></div>
 </section>
-<div class="privacy"><i data-i="shield"></i><span>Decides qué compartir antes de cada envío a Google.</span></div>
+<div class="privacy"><i data-i="shield"></i><span id="policy">Decides qué compartir antes de cada envío a Google.</span></div>
+<div id="practice"><button class="quiet" id="tryDuplicates">Probar con un Excel con duplicados →</button></div>
 <div id="notice" role="status" aria-live="polite" hidden></div>
-<section id="waiting" hidden><span class="spin"></span><strong>Gemini está preparando la propuesta…</strong><button id="cancel">Detener</button></section>
-<section id="templates"><div class="row"><h2>Prueba con un ejemplo</h2><span class="muted">Sin clave ni consumo de API</span></div><div id="demo"></div></section>
+<section id="waiting" hidden><span class="spin"></span><strong aria-live="polite" id="progress">Gemini está preparando la propuesta…</strong><button id="cancel">Detener</button></section>
+<section id="report" hidden>
+<div class="row"><div><div class="eyebrow">Solo recomendaciones · Original intacto</div><h2>Revisión de escritura</h2></div><button id="closeReport" class="quiet">Cerrar</button></div>
+<p id="reportIntro"></p><div id="ideas"></div>
+<div class="row"><button class="white" id="exportReview">Descargar sugerencias</button><button id="deepReview" class="primary">Revisar con Gemini</button></div>
+</section><section id="templates"><div class="row"><h2>Prueba con un ejemplo</h2><span class="muted">Sin clave ni consumo de API</span></div><div id="demo"></div></section>
 <section id="output" hidden>
 <div class="row"><div><div class="eyebrow" id="origin"></div><h2>Revisa el resultado</h2></div><button id="download" class="primary"><i data-i="download"></i><span>Descargar</span></button></div>
 <label class="label">Título<input type="text" id="title" maxlength="100"></label>
+<div id="paper" hidden>
+<div class="row"><label class="check"><input type="checkbox" id="apaMode">Formato APA 7 · Estudiante</label><button class="white" id="draftProof">Revisar sin modificar</button><button class="white" id="cite">+ Insertar cita</button></div>
+<div id="apaOptions" hidden>
+<p>En Word se aplican márgenes de 2,54 cm, Times New Roman 12, interlineado doble, numeración superior y sangría francesa en las referencias.</p>
+<label class="check"><input type="checkbox" id="front">Incluir portada estudiantil</label>
+<div id="cover" class="gridForm" hidden>
+<label>Autor o autores<input maxlength="300" placeholder="Nombre y apellidos"></label>
+<label>Afiliación<input maxlength="300" placeholder="Programa, universidad"></label>
+<label>Curso<input maxlength="180" placeholder="Código y nombre"></label>
+<label>Docente<input maxlength="140"></label><label>Fecha de entrega<input maxlength="90" placeholder="15 de octubre de 2026"></label></div>
+<p>Revisa el título en el campo superior. Usa ## para una sección, ### para una subsección, &gt; para citas en bloque y *texto* para cursiva. Deja una referencia por línea al final.</p>
+<p id="paperCheck" role="status"></p>
+</div></div>
 <div id="summary"></div>
+<details id="audit" hidden><summary id="auditTitle"></summary><p class="muted">Los números indican la posición de cada registro en el paso de limpieza, sin contar el encabezado. Solo la tabla principal se descarga.</p><div id="auditList"></div></details>
 <textarea id="body" aria-label="Editar borrador de Word" maxlength="150000"></textarea><div id="table" hidden></div>
 <div class="row editing"><span class="muted" id="hint"></span><button class="white" id="reuse"><i data-i="new"></i>Usar como base</button></div>
 </section>
-<footer>Las descargas son copias nuevas. Comprueba los datos, las citas y los cálculos antes de compartirlos.</footer>
+<footer>Nexus Office IA 1.2 · Las descargas son copias nuevas. Comprueba los datos, las citas y los cálculos antes de compartirlos.</footer>
 </main>
 <dialog id="config"><div class="row"><h2>Conectar Gemini</h2><button class="close" aria-label="Cerrar">✕</button></div>
 <p>Usa una clave personal nueva de <a target="_blank" rel="noreferrer noopener" href="https://aistudio.google.com/api-keys">Google AI Studio</a>. Si compartiste una clave en un chat, revócala antes de continuar.</p>
 <label class="label">Clave de Gemini<input type="password" id="token" placeholder="Pega tu nueva clave aquí" autocomplete="off" spellcheck="false" maxlength="240"></label>
-<label class="label">Modelo de Google<input type="text" id="model" value="gemini-3.6-flash" list="models" autocomplete="off" spellcheck="false"></label>
-<datalist id="models"><option value="gemini-3.6-flash"><option value="gemini-3.1-flash-lite"><option value="gemini-flash-latest"></datalist>
+<label class="label">Modelo de Google<select id="model"><option value="auto">Automático · según tu clave</option></select></label>
+<label class="label" id="customBox" hidden>Identificador del modelo<input id="customModel" type="text" placeholder="gemini-…" autocomplete="off" spellcheck="false" maxlength="72"></label>
+<p id="modelStatus">Al conectar en Automático se consulta a Google qué modelos de texto ofrece tu clave. Se prioriza Flash-Lite estable. Esta consulta no incluye tus archivos.</p>
 <p class="soft">La clave queda en la memoria de esta pestaña y viaja directamente a Google al confirmar una solicitud. No se guarda en el sitio ni en el código. Tus solicitudes pueden generar cobros.</p>
-<p role="alert" class="alert" id="keywarn"></p><div class="row"><button id="forget" class="quiet">Olvidar clave</button><button id="use" class="primary">Usar en esta sesión</button></div></dialog>
+<p role="alert" class="alert" id="keywarn"></p><div class="row"><button id="forget" class="quiet">Olvidar clave</button><button id="use" class="primary">Conectar</button></div></dialog>
 <dialog id="confirm"><div class="row"><h2>Revisa lo que vas a enviar</h2><button class="close" aria-label="Cerrar">✕</button></div>
 <p id="to"></p><pre id="content"></pre>
 <details><summary>Instrucciones internas de formato</summary><pre id="system"></pre></details>
 <p class="warning">En el nivel gratuito de Gemini, Google puede usar las entradas y respuestas para mejorar sus productos. No envíes información personal, confidencial o de clientes. Anonimiza tus documentos antes de continuar.</p>
+<label class="check"><input type="checkbox" id="retry" checked><span id="retryinfo"></span></label>
 <label class="check"><input type="checkbox" id="consent">Revisé el contenido y autorizo enviarlo a Google. Puede generar cobros de API.</label>
 <div class="row"><button class="quiet close">Volver a editar</button><button id="send" class="primary" disabled>Enviar a Gemini</button></div></dialog>
+<dialog id="bib"><div class="row"><h2>Citas y referencias APA 7</h2><button class="close" aria-label="Cerrar">✕</button></div>
+<p>Completa los datos de la fuente que consultaste. Se insertará la cita en el cursor y la referencia al final del documento. Los datos se procesan en esta pestaña.</p>
+<div class="gridForm">
+<label>Tipo de fuente<select id="type"><option value="article">Artículo de revista</option><option value="book">Libro</option><option value="web">Página web</option></select></label>
+<label>Estilo de cita<select id="format"><option value="parenthetical">Entre paréntesis</option><option value="narrative">Narrativa</option></select></label>
+<label class="wide">Autores separados por punto y coma o entidad<input id="authors" placeholder="Pérez, Ana; Ruiz, Luis" maxlength="1100" autocomplete="off"></label>
+<label class="wide">Título de la obra<input id="workTitle" maxlength="600" autocomplete="off"></label>
+<label>Año<input id="year" maxlength="8" placeholder="Sin fecha si se deja vacío"></label>
+<label><span id="sourceLabel">Revista</span><input id="source" maxlength="400" autocomplete="off"></label>
+<label class="journal">Volumen<input id="volume" maxlength="24"></label><label class="journal">Número<input id="issue" maxlength="32"></label>
+<label class="journal wide">Páginas del artículo o identificador<input id="pages" placeholder="41–60" maxlength="80"></label>
+<label class="wide">DOI o URL<input id="url" placeholder="https://doi.org/… o dirección del recurso" maxlength="1000" autocomplete="off"></label>
+<label class="wide">Cita textual corta, si corresponde<input id="quote" placeholder="Fragmento literal de menos de 40 palabras" maxlength="900" autocomplete="off"></label>
+<label class="wide">Página o localizador de la cita<input id="locator" placeholder="42, 42–43 o párr. 3" maxlength="100"></label>
+</div>
+<div id="citationPreview" class="soft" aria-live="polite"></div>
+<p class="muted">El asistente da formato a los datos ingresados. Comprueba la autoría, la literalidad y el DOI en la obra. Para legislación y sentencias, revisa las reglas jurídicas de tu institución.</p>
+<div class="row"><button class="quiet" id="clearBib">Limpiar fuente</button><button id="insert" class="primary">Insertar cita y referencia</button></div></dialog>
 <dialog id="guide"><div class="row"><h2>Cómo usar Nexus Office IA</h2><button class="close" aria-label="Cerrar">✕</button></div>
 <p><b>Para practicar</b> abre una de las cuatro tarjetas. Se generará un ejemplo con datos ficticios sin contactar a Google. Edita el resultado y descárgalo.</p>
-<p><b>Para dar una orden</b> pulsa Conectar Gemini, ingresa una clave nueva y elige Word o Excel. Escribe tu instrucción y pulsa Revisar envío. Solo se llama a la API cuando confirmas. La primera solicitud comprueba si la clave funciona.</p>
+<p><b>Quitar duplicados sin IA</b> · Adjunta un XLSX o CSV con encabezados. Escribe «Quita filas repetidas» o «Elimina duplicados por Cédula y ordena por Nombre». Pulsa <b>Aplicar sin IA</b>, comprueba los registros excluidos y descarga la copia. Se ignoran mayúsculas y espacios al inicio y al final. Al comparar por una columna se mantienen las filas con esa clave vacía.</p>
+<p><b>Más órdenes sin IA</b> · Prueba «Limpia espacios sobrantes», «Ordena por Valor de mayor a menor», «Suma Valor en COP» o «Cuenta registros por Cliente». Para Word prueba «Quita filas repetidas» en tablas o «Quita párrafos repetidos» en el cuerpo. Algunas instrucciones se pueden combinar con «y». Para continuar con el resultado elige <b>Usar como base</b>.</p>
+<p><b>Con Gemini</b> · Pulsa Conectar Gemini, escribe una clave nueva y deja Automático. Conectar consulta el catálogo de Google. La disponibilidad y la cuota de generación se comprueban al ejecutar. Escribe tu pedido, pulsa Revisar envío y verifica el contenido y el modelo. Si aparece 503, puedes permitir dos reintentos, detenerlos o elegir otro modelo. Un 429 indica un límite de solicitudes o cuota.</p>
+<p><b>Ortografía</b> · Adjunta Word o TXT y pulsa Ortografía, o selecciona Revisar sin modificar en el editor. Recibirás una comprobación básica de errores comunes. Para profundizar, autoriza la consulta a Gemini. Las sugerencias se descargan por separado y nunca se aplican al original.</p>
+<p><b>Investigación</b> · Adjunta el Word, escribe «Deja el documento en normas APA» o pulsa APA 7 y citas. También puedes empezar en blanco. Para citar, coloca el cursor después de la afirmación y elige Insertar cita. Registra la fuente y la página si copias un fragmento. La lista de referencias se ordena por autor. El formato se aplica al descargar. Revisa las indicaciones de tu revista o universidad.</p>
 <p><b>Word</b> genera un DOCX nuevo con texto, secciones y tablas. Al importar se leen párrafos y tablas del cuerpo. Se omiten imágenes, comentarios, encabezados, pies y diseño original. Usa ## para secciones, **texto** para negrita y | para separar celdas de una tabla.</p>
 <p><b>Excel</b> permite ordenar, filtrar, agrupar, crear columnas, quitar duplicados, cruzar dos tablas por identificador y añadir totales y gráficos. Usa los nombres exactos de los encabezados. Por ejemplo, «Agrupa por Cliente, suma Honorarios, aplica COP y crea un gráfico».</p>
 <p>Se lee una hoja visible por archivo, con la primera fila como encabezado. Trabaja con valores guardados, sin copiar macros, gráficos ni fórmulas del original. Exporta una tabla nueva. Los totales llevan fórmulas y las columnas calculadas se entregan como valores. Los importes con punto de miles y coma decimal se interpretan en formato colombiano.</p>
