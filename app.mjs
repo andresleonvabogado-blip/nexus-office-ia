@@ -1,8 +1,8 @@
-import {detectTask,executeTask} from './tasks.mjs?v=121';
+import {detectTask,executeTask} from './tasks.mjs?v=13';
 import {citation,prepareAPA,divideBody,addReference} from './apa.mjs?v=12';
-import {quickReview,isReview} from './review.mjs?v=12';
+import {quickReview,detectGoal,topicName,guides} from './review.mjs?v=13';
 import {readFile,excelBytes,wordBytes} from './files.mjs?v=12';
-import {discover,autoModels,resilientGenerate,requestBody,applyPlan,validateOutput} from './engine.mjs?v=121';
+import {discover,autoModels,resilientGenerate,requestBody,applyPlan,validateOutput} from './engine.mjs?v=13';
 const $=id=>document.getElementById(id),all=s=>document.querySelectorAll(s);
 const icon={help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 5 2c-1 1-2 1-2 3m0 3h.01',key:'M14 13a6 6 0 1 0-3-3L2 19v3h4l2-2v-3h3l3-4M17 7h.01',new:'M4 12h16M12 4v16',clip:'M21 11 12 20a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 1 1-3-3l8-8',eye:'M2 12Q12-3 22 12 12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',shield:'m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6',download:'M12 3v12M7 11l5 5 5-5M4 16v5h16v-5'};
 all('[data-i]').forEach(e=>e.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icon[e.dataset.i]}"/></svg>`);
@@ -74,7 +74,7 @@ const switchType=k=>{
  kind=k;$('research').hidden=$('proof').hidden=kind!=='word';all('[data-kind]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kind===kind));
  $('prompt').placeholder=k==='word'?'Redacta un acta de reunión con los acuerdos, responsables y fechas que aparecen en mis notas…':'Agrupa por cliente, suma los honorarios en COP y agrega un gráfico de barras…'
 };
-all('[data-kind]').forEach(b=>b.onclick=()=>switchType(b.dataset.kind));
+all('[data-kind]').forEach(b=>b.onclick=()=>{clearReport();$('pickTask').value='';switchType(b.dataset.kind);updateTask()});
 function list(){
  clearReport();refreshQuick();
  $('sources').replaceChildren();$('rows').checked=false;$('include').hidden=!chosen().some(s=>s.cols);
@@ -100,7 +100,7 @@ async function attach(files){
   for(const file of files){
    if(file.size>12582912)throw Error('El archivo supera los 12 MB. Selecciona una copia más pequeña.');
    const options=readFile(new Uint8Array(await file.arrayBuffer()),file.name.split('.').at(-1).toLowerCase());
-   if(!sources.length&&options[0].cols)switchType('excel');sources.push({name:file.name,index:0,options});list()
+   if(options[0].cols)$('pickTask').value='';if(!sources.length)switchType(options[0].cols?'excel':'word');sources.push({name:file.name,index:0,options});list()
   }
  }catch(e){handle(e)}finally{loading=false;$('review').disabled=false}
 }
@@ -159,21 +159,27 @@ $('download').onclick=()=>{
 $('reuse').onclick=()=>{
  try{const d=values();if(sources.length&&!confirm('¿Sustituir los adjuntos de trabajo por este resultado? Los archivos originales se conservan.'))return;
  sources=[{name:'Resultado anterior',index:0,options:[out.mode==='word'?{text:d.title+'\n'+d.body}:{cols:[...d.cols],rows:structuredClone(d.rows)}]}];
- $('prompt').value='';list();switchType(out.mode);$('prompt').focus();window.scrollTo(0,0)
+ $('pickTask').value='';$('prompt').value='';list();switchType(out.mode);$('prompt').focus();window.scrollTo(0,0)
  }catch(e){handle(e)}
 };
 function reset(){
+ $('pickTask').value='';
  sources=[];out=null;$('prompt').value='';list();message();$('clearBib').click();all('#cover input').forEach(x=>x.value='');showAudit({});$('body').value='';$('title').value='';$('prompt').value='';$('table').replaceChildren();$('output').hidden=true;
 }
 $('reset').onclick=()=>{if((out||sources.length||$('prompt').value)&&!confirm('¿Limpiar la tarea y el resultado de esta pestaña? Descarga primero lo que quieras conservar.'))return;reset();$('prompt').focus()};
 function academicIntent(){
+ if(override())return override()==='bib'?'cite':'';
  const t=$('prompt').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').replace(/^(?:por favor[ ,]*)?/,'').replace(/[!?., ]+$/,'');
  if(chosen().some(s=>s.cols)||sources.length>1)return '';
  if(/^(?:(?:ayudame|ayudeme|ayuda) (?:con |a )?)?(?:hacer |agregar |insertar |preparar |crear )?(?:las? |una? |mis )?(?:citas?|referencias?)(?: y (?:las )?referencias)?(?: (?:bibliograficas|en apa|apa)(?: 7)?)?$/.test(t))return 'cite';
  if(/^(?:(?:pon|poner|ponlo|ponga|dejalo|deja|deje|dejelo|dejar|aplica|aplicar|pasa|pasar|pasalo|ajusta|ajustar|formatea|dale|darle|dar|convierte|convertir|organiza|organizar|coloca|colocar|adapta|adaptar)(?: (?:este|mi|el|todo el) (?:documento|trabajo|archivo|texto|articulo|word))? )?(?:(?:a|en|con|segun|bajo) )?(?:las? )?(?:formato |estilo |normas? )?apa(?:(?: ?7(?:ma|a)?| septima)(?: edicion)?)?(?: (?:a |al |de )?(?:este |mi |el )?(?:documento|trabajo|archivo|texto|articulo|word))?$/.test(t))return 'apa';
  return ''
 }
-const wantsProof=()=>isReview($('prompt').value)&&!chosen().some(s=>s.cols);
+const override=()=>chosen().some(s=>s.cols)?'':$('pickTask').value;
+const goal=()=>chosen().some(s=>s.cols)||['bib','draft'].includes(override())?'':override()||detectGoal($('prompt').value);
+$('pickTask').onchange=()=>{clearReport();message();updateTask()};
+const wantsProof=()=>!!goal();
+const newCitation=()=>override()==='bib'||(!override()&&goal()==='citas'&&!sources.length&&!(out?.mode==='word'&&$('body').value.trim()));
 function recalcPaper(){
  const enabled=$('apaMode').checked;
  $('apaOptions').hidden=!enabled;$('body').classList.toggle('academic',enabled);
@@ -252,40 +258,79 @@ function openResearch(wantCitation=false){
  }catch(e){handle(e)}
 }
 $('research').onclick=()=>openResearch(false);
-let reportSource='',reportText='';
+let reportSource='',reportText='',scope='general',order='',support='';
 function clearReport(){
- reportSource='';reportText='';$('report').hidden=true;$('ideas').replaceChildren()
+ reportSource='';reportText='';scope='general';order='';support='';
+ $('report').hidden=true;$('ideas').replaceChildren();$('filters').replaceChildren();$('askLabel').textContent=''
 }
 $('closeReport').onclick=clearReport;
 function report(d,source,label){
  reportSource=source;
- const notes=[];
- $('ideas').replaceChildren();
- for(const entry of d.items){
-  const row=create('article'),{category,index,original,suggestion,reason}=entry;
+ const notes=[],cards=[],basic=label.startsWith('Revisión básica');
+ const kinds={regla:'Regla lingüística',verificar:'Cotejar con la fuente',estilo:'Estilo opcional'};
+ $('reviewTitle').textContent=topicName(scope);$('askLabel').textContent=order?'Tu instrucción · '+order:'';
+ $('ideas').replaceChildren();$('excluded').hidden=!d.omitted;$('excluded').open=false;$('excludeList').replaceChildren();
+ for(const [why,n] of Object.entries(d.stats||{}))$('excludeList').append(create('li',why+' · '+n));
+ $('excludeTitle').textContent='Propuestas no mostradas ('+d.omitted+')';
+ $('deepReview').textContent=scope==='extractos'?'Buscar pasajes con Gemini':scope==='citas'?'Revisar citas con Gemini':'Revisar con Gemini';
+ $('citeFromReport').hidden=!!support||!['citas','extractos'].includes(scope);
+ for(const x of d.items){
+  const row=create('article'),{index,original,suggestion,category,rule,reason,check,type,guide}=x;
   const pos='Línea '+source.slice(0,index).split('\n').length+' · '+category;
-  row.append(create('b',pos),create('p','Original\n'+original),create('p','Sugerencia\n'+suggestion),create('small',reason));
-  $('ideas').append(row);notes.push([pos,'Original — '+original,'Sugerencia — '+suggestion,reason].join('\n'))
+  const top=create('div'),badge=kinds[type];row.dataset.type=type;
+  top.className='findingHeader';top.append(create('strong',pos),create('span',badge));row.append(top);
+  const pair=create('div');pair.className='compare';
+  const advice=type==='verificar'?'Para comprobar':'Sugerencia';
+  for(const [k,v] of [['Original',original],[advice,suggestion]]){
+   const part=create('div');part.append(create('span',k),create('p',v));pair.append(part)
+  }
+  row.append(pair);
+  const fields=[[type==='regla'?'Regla':'Criterio',rule],['Por qué aquí',reason],['Cómo comprobarlo',check]];
+  for(const [title,value] of fields){const section=create('div');section.className='detailRow';section.append(create('strong',title),create('div',value));row.append(section)}
+  const foot=create('div');foot.className='findingLinks';
+  foot.append(create('span',x.basis||(basic?'Revisión básica':'Análisis de Gemini')));
+  const ref=Object.hasOwn(guides,guide)?guides[guide]:null;
+  if(ref){const a=create('a',ref[0]+' ↗');a.href=ref[1];a.target='_blank';a.rel='noopener noreferrer';foot.append(a)}
+  row.append(foot);
+  const prev=source.slice(Math.max(0,index-140),index).split('\n').at(-1),after=source.slice(index+original.length,index+original.length+140).split('\n')[0];
+  const context=create('details'),phrase=create('div');
+  phrase.append(document.createTextNode(prev),create('mark',original),document.createTextNode(after));context.append(create('summary','Ver en contexto'),phrase);
+  row.append(context);$('ideas').append(row);cards.push({row,type});
+  notes.push([pos+' · '+badge,'Original — '+original,advice+' — '+suggestion,...fields.map(([k,v])=>k+' — '+v),'Contexto — '+prev+original+after,ref?'Consulta — '+ref.join(' · '):''].filter(Boolean).join('\n'))
  }
- const intro=label+' · '+d.items.length+(d.items.length===1?' sugerencia. ':' sugerencias. ')+(label.startsWith('Revisión básica')?'Solo detecta algunos errores frecuentes y repeticiones. Gemini permite una revisión más amplia. ':'')+(d.omitted?'Se descartaron propuestas que no se pudieron validar. ':'')+'Revisa cada cambio en contexto. No se modificó el texto.';
- reportText=intro+'\n\n'+notes.join('\n\n');$('reportIntro').textContent=intro;
- $('exportReview').disabled=!notes.length;$('report').hidden=false;$('report').scrollIntoView({block:'start'})
+ const explanation=scope==='extractos'?'Usa Gemini para seleccionar pasajes según el tema. Solo se admiten fragmentos localizables literalmente.':scope==='citas'?'Se comprueban los patrones de autor, año y localizador. Con Gemini puedes identificar afirmaciones que requieren fuente y cotejar un segundo archivo.':scope==='custom'?'Tu instrucción específica requiere Gemini.':'El análisis básico solo detecta patrones frecuentes. Para una revisión más amplia, usa Gemini.';
+ const intro=label+' · '+d.items.length+(d.items.length===1?' observación. ':' observaciones. ')+(basic?explanation:'Se comprobó la presencia de los fragmentos en tu texto. Verifica su interpretación y las fuentes.')+' El original sigue intacto.';
+ $('reportIntro').textContent=intro;reportText=[topicName(scope),order,intro,...notes].filter(Boolean).join('\n\n');
+ const bar=$('filters');bar.replaceChildren();bar.hidden=!cards.length;
+ for(const [type,caption] of Object.entries({all:'Todas',...kinds})){
+  const n=cards.filter(c=>type==='all'||type===c.type).length;if(!n)continue;
+  const b=create('button',caption+' · '+n);b.setAttribute('aria-pressed',String(type==='all'));
+  b.onclick=()=>{for(const btn of bar.children)btn.setAttribute('aria-pressed',String(btn===b));for(const card of cards)card.row.hidden=type!=='all'&&card.type!==type;$('ideas').scrollTop=0};
+  bar.append(b)
+ }
+ $('ideas').scrollTop=0;$('exportReview').disabled=!notes.length;$('report').hidden=false;$('report').scrollIntoView({block:'start'})
 }
-function startProof(draft=false){
+function startProof(draft=false,explicit=false){
  try{
-  const source=draft?$('body').value:sources.length===1&&chosen()[0].text?chosen()[0].text:!sources.length&&out?.mode==='word'?$('body').value:'';
-  if(!source.trim())throw Error('Adjunta un solo Word o TXT. Para revisar un borrador, usa «Revisar sin modificar» en el editor.');
-  if(source.length>200000)throw Error('Para revisar un texto largo, divídelo en secciones de hasta 200.000 caracteres.');
-  message();report(quickReview(source),source,'Revisión básica sin IA')
+  const target=goal()||'general',input=chosen();
+  const source=draft?$('body').value:(input.length===1||input.length===2&&target==='citas')&&input[0].text?input[0].text:!input.length&&out?.mode==='word'?$('body').value:'';
+  if(target==='extractos'&&input.length>1&&!draft)throw Error('Para extraer citas textuales deja solo la obra de origen. Con dos adjuntos elige Revisar citas y fuentes.');
+  if(!source.trim())throw Error('Adjunta un Word o TXT. Para cotejar una fuente adicional, escribe «Revisa las citas» y adjúntala en segundo lugar.');
+  if(source.length>200000)throw Error('Divide el texto en secciones de hasta 200.000 caracteres para revisar.');
+  scope=target;order=goal()?$('prompt').value.trim():'';
+  support=target==='citas'&&input.length===2&&!draft?input[1].text||'':'';
+  message();report(quickReview(source,scope),source,'Revisión básica sin IA');
+  if(key&&explicit)review(true)
  }catch(e){handle(e)}
 }
+$('citeFromReport').onclick=()=>openResearch(true);
 $('proof').onclick=()=>startProof();$('draftProof').onclick=()=>startProof(true);
 $('deepReview').onclick=()=>{if(reportSource)review(true)};
 $('exportReview').onclick=()=>{
  const url=URL.createObjectURL(new Blob(['\uFEFF',reportText],{type:'text/plain;charset=utf-8'})),link=create('a');
  link.href=url;link.download='Nexus - Recomendaciones.txt';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)
 };
-const direct=()=>detectTask($('prompt').value,chosen());
+const direct=()=>override()?null:detectTask($('prompt').value,chosen());
 function updateTask(){
  const intent=academicIntent(),proof=wantsProof(),action=proof||intent?{kind:'word'}:direct(),one=sources.length===1?chosen()[0]:null,sheet=!!one?.cols;
  $('quick').hidden=!one;
@@ -296,10 +341,13 @@ function updateTask(){
  $('paragraphs').hidden=sheet;
  $('include').hidden=!!action||!chosen().some(s=>s.cols);
  if(action)$('rows').checked=false;
- $('doLabel').textContent=proof?'Revisar sin modificar':intent==='cite'?'Abrir citas':intent==='apa'?'Aplicar APA 7':action?'Aplicar sin IA':'Revisar envío';
+ $('doLabel').textContent=newCitation()?'Crear cita':proof&&key?'Revisar envío':goal()==='citas'?'Revisar citas':goal()==='extractos'?'Buscar pasajes':proof?'Revisar sin modificar':intent==='cite'?'Abrir citas':intent==='apa'?'Aplicar APA 7':action?'Aplicar sin IA':'Revisar envío';
  $('review').classList.toggle('local',!!action);
  $('localHint').textContent=dedup?.a?'Se comparará la columna '+dedup.a+'. Se conserva el primer registro por valor, aunque las demás columnas difieran. Las claves vacías se mantienen.':sheet?'Elige cómo comparar y pulsa «Quitar filas repetidas» para preparar la orden. Los registros con clave vacía se conservan.':'En Word se revisa cada tabla por separado. Para el texto utiliza «Quitar párrafos repetidos».';
- $('policy').textContent=action?'Se procesará en este navegador. No usa clave ni envía datos a Google.':'Decides qué compartir antes de cada envío a Google.';
+ const wordChoice=!chosen().some(s=>s.cols)&&(kind==='word'||!!proof||!!intent)&&!sheet;
+ $('taskFocus').hidden=!wordChoice||(!proof&&!override()&&!$('prompt').value.trim());
+ $('focusLabel').textContent=override()==='bib'?'Crear cita APA 7 con los datos que registres.':!proof?intent==='apa'?'Formato APA 7':action?'Operación en el navegador':'Generar un borrador de Word con tu instrucción.':'Alcance · '+topicName(goal())+(goal()==='citas'?(sources.length===2?' · Trabajo primero, fuente después.':newCitation()?' · Registra la obra que consultaste.':' · Puedes adjuntar una fuente en segundo lugar.'):' · El original se conserva.');
+ $('policy').textContent=proof&&key&&!newCitation()?'Podrás revisar los datos antes de autorizar el envío a Google.':action?'Se procesará en este navegador. No usa clave ni envía datos a Google.':'Decides qué compartir antes de cada envío a Google.';
  $('policy').parentElement.dataset.local=String(!!action);
  if(action&&action.kind!==kind)switchType(action.kind)
 }
@@ -309,9 +357,10 @@ function refreshQuick(){
  updateTask()
 }
 function fillOrder(text){
+ clearReport();$('pickTask').value='';
  $('prompt').value=text;message();updateTask();$('prompt').focus()
 }
-$('prompt').oninput=updateTask;
+$('prompt').oninput=()=>{if(!$('prompt').value.trim())$('pickTask').value='';if(reportSource&&order!==$('prompt').value.trim())clearReport();updateTask()};
 const useDuplicate=()=>fillOrder('Quita filas repetidas'+($('match').value?' por '+$('match').value:''));
 $('duplicates').onclick=useDuplicate;
 $('match').onchange=useDuplicate;
@@ -337,7 +386,8 @@ const review=(proof=false)=>{
  try{
   let input=chosen(),mode=kind,instruction=$('prompt').value;
   if(!proof){
-   if(wantsProof()){startProof();return}
+   if(newCitation()){openResearch(true);return}
+   if(wantsProof()){startProof(false,true);return}
    const apa=academicIntent();
    if(apa){openResearch(apa==='cite');return}
    const task=direct();
@@ -347,7 +397,9 @@ const review=(proof=false)=>{
     show(d,task.kind,'Procesado sin IA · Sin uso de API');return
    }
   }else{
-   mode='review';input=[{text:reportSource}];instruction='Revisa este texto y devuelve únicamente recomendaciones. No lo reescribas.'+(wantsProof()?' '+instruction:'')
+   mode=['citas','extractos'].includes(scope)?scope:'check-'+scope;
+   input=[{text:reportSource}];if(support)input.push({text:support});
+   instruction=(order||'Revisa rigurosamente este texto y explica cada observación.')+'\nAlcance elegido (tiene prioridad) — '+topicName(scope)+'. Limítate a mi pedido, sin aplicar cambios ni añadir otras revisiones.'
   }
   if(input.some(s=>s.cols)&&mode==='word'&&!$('rows').checked)throw Error('Para redactar a partir de una tabla, autoriza incluir filas o retira el archivo.');
   if(mode==='excel'&&input.every(s=>!s.cols)&&!input.length&&/repetid|duplicad/i.test(instruction))throw Error('Adjunta una tabla para poder quitar duplicados.');
@@ -355,7 +407,7 @@ const review=(proof=false)=>{
   if(!key){config();return}
   if(req.contents[0].parts[0].text.includes(key))throw Error('Retira la clave del contenido antes de continuar.');
   pending={input,req,kind:mode,models:[...models],apa:mode==='word'&&/\bapa\b/i.test(instruction)};
-  $('to').textContent='Google Gemini · '+modeLabel()+' · '+(proof?'Solo sugerencias':mode==='word'?'Word':'Excel');
+  $('to').textContent='Google Gemini · '+modeLabel()+' · '+(proof?topicName(scope):mode==='word'?'Word':'Excel');
   $('content').textContent=JSON.stringify(JSON.parse(req.contents[0].parts[0].text),null,2);$('system').textContent=req.systemInstruction.parts[0].text;
   $('retryinfo').textContent='Si hay un 503, permitir hasta dos reintentos con espera.'+(models[1]?' Último intento con '+models[1]+'.':'')+' Cada intento podría generar consumo.';
   $('consent').checked=false;$('send').disabled=true;$('confirm').showModal()
@@ -372,13 +424,13 @@ $('send').onclick=async()=>{
  $('waiting').scrollIntoView({block:'nearest'});
  try{
   const {d,model}=await resilientGenerate({...p,key,signal:controller.signal,retry:$('retry').checked,progress:t=>$('progress').textContent=t});
-  if(p.kind==='review')report(d,p.input[0].text,'Gemini · '+model);
+  if(!['word','excel'].includes(p.kind))report(d,p.input[0].text,'Gemini · '+model);
   else {if(p.apa)d.apa=true;show(d,p.kind,'Propuesta de Gemini · '+model)}
  }catch(e){
   handle(e);
   if(e.status===503||e.status===404||e.status===403){
    const change=create('button','Cambiar modelo');change.onclick=config;$('notice').append(change);
-   if(e.status===503){const re=create('button','Volver a revisar el envío');re.onclick=()=>review(p.kind==='review');$('notice').append(re)}
+   if(e.status===503){const re=create('button','Volver a revisar el envío');re.onclick=()=>review(!['word','excel'].includes(p.kind)&&!!reportSource);$('notice').append(re)}
   }
  }finally{
   clearTimeout(timer);controller=null;$('waiting').hidden=true;for(const n of locked)n.inert=false

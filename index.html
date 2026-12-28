@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://generativelanguage.googleapis.com; font-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow">
-<title>Nexus Office IA</title><link rel="icon" href="nexus.svg"><link rel="stylesheet" href="style.css?v=12">
-<script src="vendor/fflate.js"></script><script type="module" src="app.mjs?v=121"></script></head>
+<title>Nexus Office IA</title><link rel="icon" href="nexus.svg"><link rel="stylesheet" href="style.css?v=13">
+<script src="vendor/fflate.js"></script><script type="module" src="app.mjs?v=13"></script></head>
 <body>
 <header><div class="inner"><div class="brand"><img src="nexus.svg" alt="">Nexus Office <em>IA</em></div>
 <nav><button id="help" class="plain"><i data-i="help"></i><span>Guía</span></button><button id="connect"><i data-i="key"></i><span id="conn">Conectar Gemini</span></button></nav></div></header>
@@ -13,8 +13,14 @@
 <div class="intro"><h1>¿Qué quieres crear?</h1><p>Adjunta tu archivo y escribe lo que quieres cambiar. Trabajaremos sobre una copia.</p></div>
 <section class="composer" aria-label="Instrucciones">
 <div class="row"><div class="switch"><button data-kind="word" aria-pressed="true"><b class="doc word">W</b>Word</button><button data-kind="excel" aria-pressed="false"><b class="doc excel">X</b>Excel</button></div><button class="quiet" id="reset"><i data-i="new"></i>Nueva tarea</button></div>
-<textarea id="prompt" aria-label="Instrucción para Gemini" maxlength="6000" placeholder="Redacta un acta de reunión con los acuerdos, responsables y fechas que aparecen en mis notas…"></textarea>
-<div id="sources"></div>
+<textarea id="prompt" aria-label="Instrucción para Gemini" maxlength="6000" placeholder="Escribe tu pedido. Por ejemplo, «Solo revisa mis citas y dime dónde falta una fuente»…"></textarea>
+<div id="taskFocus" hidden>
+<span id="focusLabel" aria-live="polite"></span>
+<label>Cambiar tarea <select id="pickTask" aria-label="Cambiar tarea">
+<option value="">Automática</option><option value="citas">Revisar citas y fuentes</option>
+<option value="extractos">Extraer citas textuales</option><option value="bib">Crear cita APA 7</option>
+<option value="ortografia">Solo ortografía</option><option value="general">Revisión general</option>
+<option value="custom">Revisión personalizada</option><option value="draft">Generar borrador de Word</option></select></label></div><div id="sources"></div>
 <div id="quick" hidden>
 <div class="shortcuts"><b>Sin IA</b><button id="duplicates">Quitar filas repetidas</button><button id="trimSpace">Limpiar espacios</button><button id="sorted">Ordenar</button><button id="paragraphs">Quitar párrafos repetidos</button></div>
 <label id="scope">Comparar <select id="match"><option value="">Fila completa</option></select></label>
@@ -28,9 +34,9 @@
 <div id="notice" role="status" aria-live="polite" hidden></div>
 <section id="waiting" hidden><span class="spin"></span><strong aria-live="polite" id="progress">Gemini está preparando la propuesta…</strong><button id="cancel">Detener</button></section>
 <section id="report" hidden>
-<div class="row"><div><div class="eyebrow">Solo recomendaciones · Original intacto</div><h2>Revisión de escritura</h2></div><button id="closeReport" class="quiet">Cerrar</button></div>
-<p id="reportIntro"></p><div id="ideas"></div>
-<div class="row"><button class="white" id="exportReview">Descargar sugerencias</button><button id="deepReview" class="primary">Revisar con Gemini</button></div>
+<div class="row"><div><div class="eyebrow">Solo recomendaciones · Original intacto</div><h2 id="reviewTitle">Revisión rigurosa</h2></div><button id="closeReport" class="quiet">Cerrar</button></div>
+<p id="askLabel"></p><p id="reportIntro"></p><details id="excluded" hidden><summary id="excludeTitle"></summary><ul id="excludeList"></ul></details><div id="filters" role="group" aria-label="Filtrar observaciones"></div><div id="ideas"></div>
+<div class="row"><button class="white" id="exportReview">Descargar sugerencias</button><button id="citeFromReport" class="white" hidden>Crear cita</button><button id="deepReview" class="primary">Revisar con Gemini</button></div>
 </section><section id="templates"><div class="row"><h2>Prueba con un ejemplo</h2><span class="muted">Sin clave ni consumo de API</span></div><div id="demo"></div></section>
 <section id="output" hidden>
 <div class="row"><div><div class="eyebrow" id="origin"></div><h2>Revisa el resultado</h2></div><button id="download" class="primary"><i data-i="download"></i><span>Descargar</span></button></div>
@@ -53,7 +59,7 @@
 <textarea id="body" aria-label="Editar borrador de Word" maxlength="150000"></textarea><div id="table" hidden></div>
 <div class="row editing"><span class="muted" id="hint"></span><button class="white" id="reuse"><i data-i="new"></i>Usar como base</button></div>
 </section>
-<footer>Nexus Office IA 1.2.1 · Las descargas son copias nuevas. Comprueba los datos, las citas y los cálculos antes de compartirlos.</footer>
+<footer>Nexus Office IA 1.3 · Las descargas son copias nuevas. Comprueba los datos, las citas y los cálculos antes de compartirlos.</footer>
 </main>
 <dialog id="config"><div class="row"><h2>Conectar Gemini</h2><button class="close" aria-label="Cerrar">✕</button></div>
 <p>Usa una clave personal nueva de <a target="_blank" rel="noreferrer noopener" href="https://aistudio.google.com/api-keys">Google AI Studio</a>. Si compartiste una clave en un chat, revócala antes de continuar.</p>
@@ -93,6 +99,7 @@
 <p><b>Quitar duplicados sin IA</b> · Adjunta un XLSX o CSV con encabezados. Escribe «Quita filas repetidas» o «Elimina duplicados por Cédula y ordena por Nombre». Pulsa <b>Aplicar sin IA</b>, comprueba los registros excluidos y descarga la copia. Se ignoran mayúsculas y espacios al inicio y al final. Al comparar por una columna se mantienen las filas con esa clave vacía.</p>
 <p><b>Más órdenes sin IA</b> · Prueba «Limpia espacios sobrantes», «Ordena por Valor de mayor a menor», «Suma Valor en COP» o «Cuenta registros por Cliente». Para Word prueba «Quita filas repetidas» en tablas o «Quita párrafos repetidos» en el cuerpo. Algunas instrucciones se pueden combinar con «y». Para continuar con el resultado elige <b>Usar como base</b>.</p>
 <p><b>Con Gemini</b> · Pulsa Conectar Gemini, escribe una clave nueva y deja Automático. Conectar consulta el catálogo de Google. La disponibilidad y la cuota de generación se comprueban al ejecutar. Escribe tu pedido, pulsa Revisar envío y verifica el contenido y el modelo. Si aparece 503, puedes permitir dos reintentos, detenerlos o elegir otro modelo. Un 429 indica un límite de solicitudes o cuota.</p>
+<p><b>Tu instrucción</b> · Prueba «Solo revisa mis citas», «Extrae citas textuales sobre la metodología», «Revisa únicamente ortografía» o «Haz una revisión general y explica cada sugerencia». En Cambiar tarea puedes precisar el resultado sin borrar tu instrucción. Para cotejar dos textos, el trabajo va primero y la fuente después. Los pasajes se localizan en el material que autorizas. La línea en el texto extraído no es la página del libro. Comprueba la atribución y el contexto antes de usar la cita. No hay búsqueda en internet.</p>
 <p><b>Ortografía</b> · Adjunta Word o TXT y pulsa Ortografía, o selecciona Revisar sin modificar en el editor. Recibirás una comprobación básica de errores comunes. Para profundizar, autoriza la consulta a Gemini. Las sugerencias se descargan por separado y nunca se aplican al original.</p>
 <p><b>Investigación</b> · Adjunta el Word, escribe «Deja el documento en normas APA» o pulsa APA 7 y citas. También puedes empezar en blanco. Para citar, coloca el cursor después de la afirmación y elige Insertar cita. Registra la fuente y la página si copias un fragmento. La lista de referencias se ordena por autor. El formato se aplica al descargar. Revisa las indicaciones de tu revista o universidad.</p>
 <p><b>Word</b> genera un DOCX nuevo con texto, secciones y tablas. Al importar se leen párrafos y tablas del cuerpo. Se omiten imágenes, comentarios, encabezados, pies y diseño original. Usa ## para secciones, **texto** para negrita y | para separar celdas de una tabla.</p>

@@ -1,5 +1,5 @@
 // Solo se aplican instrucciones completas reconocidas. Los demás pedidos pasan a revisión.
-import {applyPlan} from './engine.mjs?v=121';
+import {applyPlan} from './engine.mjs?v=13';
 const plain=x=>String(x??'').trim().toLocaleLowerCase('es-CO').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');
 const clean=x=>plain(x).replace(/^[¿¡\s]+|[¡!.¿?\s]+$/g,'').replace(/^(?:por favor[, ]+|(?:quiero|necesito) que (?:me )?|(?:puedes|puede|podrias|podria) |me )+/,'').replace(/[, ]+por favor$/,'').replace(/[.!?]+$/,'');
 const remove=/^(?:quitar|quita|quite|quites|quitame|quiteme|eliminar|elimina|elimine|elimines|eliminame|elimineme|borrar|borra|borre|borres|borrame|borreme|suprime|suprimir|saca|remueve|remover)\s+(?:todas? (?:las? )?|todos? (?:los? )?|las? |los? )?/;

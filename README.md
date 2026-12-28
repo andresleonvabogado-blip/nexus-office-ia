@@ -2,6 +2,17 @@
 
 Aplicación web en español para crear copias editables de Word y Excel a partir de instrucciones. No requiere instalar Office para redactar o generar los archivos.
 
+## Cómo pedir una tarea en la versión 1.3
+
+En Word, adjunta un DOCX o TXT, luego escribe tu instrucción. Lee el alcance detectado y usa **Cambiar tarea** si quieres precisarlo. La opción **Automática** interpreta el pedido escrito.
+
+- «Solo revisa las citas y dime dónde falta respaldo». La revisión básica compara patrones de autor y año e indica posibles localizadores ausentes. Con Gemini puedes buscar afirmaciones que necesiten respaldo. Si aportas dos archivos, adjunta primero el trabajo y luego la fuente. Cuando el pasaje de apoyo no se ubica de forma inequívoca, queda pendiente de comprobación.
+- «Extrae tres citas textuales sobre el debido proceso y explica su relevancia». Adjunta solo la obra consultada. Con Gemini se filtran los pasajes que no coinciden literalmente o cuya ubicación es ambigua. Se admiten hasta 24 fragmentos de 12 a 320 caracteres. La línea indicada corresponde al texto extraído. Verifica la página en la obra, su contexto y la pertinencia de cada interpretación.
+- «Revisa únicamente la ortografía y explica por qué». Abre **Ver en contexto** y revisa la regla, la explicación y cómo comprobarla. El informe se descarga aparte. Los nombres y las denominaciones pueden requerir cotejo documental.
+- **Crear cita APA 7** abre un formulario con los datos que tú proporcionas. Para redactar otro texto, elige **Generar borrador de Word**. Para recibir observaciones sobre un tema propio usa **Revisión personalizada**.
+
+Las instrucciones que necesitan Gemini requieren autorización antes del envío a Google. La aplicación no busca bibliografía en internet y las coincidencias de texto no comprueban por sí solas una tesis. Usa solo material que puedas compartir. La revisión básica es limitada y puede omitir casos o señalar falsos positivos.
+
 ## Novedades de la versión 1.2
 
 - **Excel sin clave.** Adjunta una sola tabla XLSX o CSV. Prueba «Quita filas repetidas», «Elimina duplicados por Cédula y ordena por Nombre», «Ordena por Valor de mayor a menor» o «Suma Valor en COP». Pulsa **Aplicar sin IA**. Se conservan las primeras apariciones en el orden procesado. Se ignoran mayúsculas y espacios exteriores, manteniendo los registros sin identificador al deduplicar por columna. Puedes revisar hasta 150 exclusiones antes de descargar. Para encadenar tareas elige **Usar como base**. Una fila de totales importada desde otro Excel se trata como un registro.
